@@ -1,0 +1,6 @@
+{
+  "name": "Prayer Lists & Timing Guide",
+  "description": "Structured guide and JSON explorer for obligatory and voluntary prayer lists with names, meanings, and celestial timings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
