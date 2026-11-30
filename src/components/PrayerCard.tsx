@@ -1,18 +1,12 @@
 import { useState, MouseEvent } from 'react';
 import { PrayerItem } from '../types';
-import { 
-  Sun, 
-  Moon, 
-  Sunrise, 
-  Sunset, 
-  Clock, 
-  CheckCircle2, 
-  Copy, 
-  Check, 
-  Info, 
-  Sparkles,
+import {
+  CheckCircle2,
+  Copy,
+  Check,
+  Info,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
 } from 'lucide-react';
 
 interface PrayerCardProps {
@@ -24,243 +18,229 @@ interface PrayerCardProps {
   onOpenDetails: (prayer: PrayerItem) => void;
 }
 
+const TRADITION_META: Record<string, { label: string; colorClass: string }> = {
+  judaism: { label: 'Judaism', colorClass: 'text-blue-900' },
+  christianity: { label: 'Christianity', colorClass: 'text-amber-900' },
+  islam: { label: 'Islam', colorClass: 'text-emerald-900' },
+};
+
+const PERIOD_LABEL: Record<string, string> = {
+  dawn: 'Dawn',
+  morning: 'Morning',
+  noon: 'Midday',
+  afternoon: 'Afternoon',
+  sunset: 'Sunset',
+  night: 'Night',
+  anytime: 'Any Hour',
+};
+
 export function PrayerCard({
   prayer,
   categoryType,
   isCompleted,
   onToggleCompleted,
-  onOpenDetails
+  onOpenDetails,
 }: PrayerCardProps) {
   const [isCopied, setIsCopied] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
 
   const copyJsonSnippet = (e: MouseEvent) => {
     e.stopPropagation();
-    const snippet = JSON.stringify(prayer, null, 2);
-    navigator.clipboard.writeText(snippet);
+    navigator.clipboard.writeText(JSON.stringify(prayer, null, 2));
     setIsCopied(true);
     setTimeout(() => setIsCopied(false), 2000);
   };
 
-  // Helper for period badges
-  const getPeriodIcon = (period: string) => {
-    switch (period) {
-      case 'dawn':
-        return <Sunrise className="w-3.5 h-3.5 text-amber-600" />;
-      case 'morning':
-        return <Sun className="w-3.5 h-3.5 text-amber-500" />;
-      case 'noon':
-        return <Sun className="w-3.5 h-3.5 text-amber-600" />;
-      case 'afternoon':
-        return <Sun className="w-3.5 h-3.5 text-orange-600" />;
-      case 'sunset':
-        return <Sunset className="w-3.5 h-3.5 text-rose-600" />;
-      case 'night':
-      default:
-        return <Moon className="w-3.5 h-3.5 text-indigo-500" />;
-    }
-  };
+  const traditionInfo = prayer.tradition
+    ? TRADITION_META[prayer.tradition]
+    : { label: 'Custom', colorClass: 'text-stone-700' };
 
-  const isObligatory = categoryType === 'obligatory';
+  const categoryLabel =
+    categoryType === 'obligatory' ? 'Prescribed' : 'Devotional & Praise';
+  const periodLabel = PERIOD_LABEL[prayer.timingPeriod] || prayer.timingPeriod;
 
   return (
     <article
       id={`prayer-card-${prayer.id}`}
-      className={`relative rounded-xl border transition-all duration-200 bg-white shadow-xs hover:shadow-md flex flex-col ${
+      className={`rounded-xl border p-6 flex flex-col transition-colors ${
         isCompleted
-          ? 'border-emerald-300 bg-emerald-50/20'
-          : isObligatory
-          ? 'border-stone-200 hover:border-amber-400/80'
-          : 'border-stone-200 hover:border-teal-400/80'
+          ? 'bg-[#FBFDFB] border-emerald-700/45'
+          : 'bg-white border-[#E4DDD0] hover:border-stone-400'
       }`}
     >
-      {/* Top Banner Accent */}
-      <div
-        className={`h-1.5 w-full rounded-t-xl ${
-          isCompleted
-            ? 'bg-emerald-500'
-            : isObligatory
-            ? 'bg-amber-600'
-            : 'bg-teal-600'
-        }`}
-      />
-
-      <div className="p-5 flex-1 flex flex-col">
-        {/* Header Row: Names & Completion Toggle */}
-        <div className="flex items-start justify-between gap-3 mb-2.5">
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-lg font-bold text-stone-900 tracking-tight">
-                {prayer.name}
-              </h3>
-              {prayer.nativeName && (
-                <span
-                  className="text-sm font-semibold text-stone-600 font-serif px-2 py-0.5 rounded-md bg-stone-100 border border-stone-200"
-                  dir="rtl"
-                >
-                  {prayer.nativeName}
-                </span>
-              )}
-            </div>
-
-            {/* Meaning callout - High priority in prompt */}
-            <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="text-xs font-semibold uppercase tracking-wider text-amber-800">
-                Meaning:
-              </span>
-              <span className="text-sm font-medium text-stone-800">
-                "{prayer.meaning}"
-              </span>
-            </div>
-          </div>
-
-          {/* Action: Checkbox for daily habit */}
-          <button
-            type="button"
-            id={`toggle-complete-${prayer.id}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleCompleted(prayer.id);
-            }}
-            className={`p-1.5 rounded-lg border transition-colors flex items-center gap-1.5 text-xs font-medium ${
-              isCompleted
-                ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                : 'bg-stone-50 hover:bg-stone-100 text-stone-500 border-stone-200'
-            }`}
-            title={isCompleted ? 'Mark as not completed' : 'Mark as prayed today'}
-          >
-            <CheckCircle2 className="w-4 h-4" />
-            <span className="hidden sm:inline">{isCompleted ? 'Done' : 'Mark'}</span>
-          </button>
+      {/* Quiet 1-line unboxed metadata kicker + Practiced toggle */}
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <div className="flex items-center gap-1.5 text-xs text-stone-500 min-w-0">
+          <span className={`font-semibold ${traditionInfo.colorClass}`}>
+            {traditionInfo.label}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>{categoryLabel}</span>
+          <span aria-hidden="true">·</span>
+          <span>{periodLabel}</span>
         </div>
 
-        {/* Root Etymology if present */}
-        {prayer.etymology && (
-          <p className="text-xs text-stone-500 italic mb-3">
-            {prayer.etymology}
-          </p>
-        )}
+        <button
+          type="button"
+          id={`toggle-complete-${prayer.id}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleCompleted(prayer.id);
+          }}
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+            isCompleted
+              ? 'bg-emerald-900 text-stone-50'
+              : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+          }`}
+          title={isCompleted ? 'Marked as practiced today' : 'Mark as practiced today'}
+        >
+          <CheckCircle2 className="w-3.5 h-3.5" />
+          <span>{isCompleted ? 'Practiced' : 'Mark'}</span>
+        </button>
+      </div>
 
-        {/* General Timing Block - Core prompt requirement */}
-        <div className="mb-3.5 p-3 rounded-lg bg-stone-50 border border-stone-200/80">
-          <div className="flex items-center justify-between gap-2 mb-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-700">
-              <Clock className="w-3.5 h-3.5 text-stone-500" />
-              <span>General Timing</span>
-            </div>
-            <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-stone-200 text-xs font-mono font-medium text-stone-800">
-              {getPeriodIcon(prayer.timingPeriod)}
-              <span>{prayer.approxWindow}</span>
-            </div>
-          </div>
-          <p className="text-xs text-stone-700 leading-relaxed font-normal">
-            {prayer.generalTiming}
-          </p>
-          <div className="mt-2 pt-2 border-t border-stone-200/60 flex items-center gap-1.5 text-[11px] text-stone-500">
-            <span className="font-semibold text-stone-600">Solar marker:</span>
-            <span>{prayer.solarPosition}</span>
-          </div>
+      {/* Title & Native Script */}
+      <div className="mb-2">
+        <div className="flex items-baseline justify-between gap-3 flex-wrap">
+          <h3 className="font-serif text-2xl font-semibold text-stone-900 tracking-tight leading-snug">
+            {prayer.name}
+          </h3>
+          {prayer.nativeName && (
+            <span
+              className="font-serif text-base text-stone-600"
+              dir={prayer.tradition === 'christianity' ? 'ltr' : 'rtl'}
+            >
+              {prayer.nativeName}
+            </span>
+          )}
         </div>
-
-        {/* Structure / Rakats */}
-        {prayer.rakatsDescription && (
-          <div className="mb-3 flex items-center gap-2">
-            <span className="text-[11px] font-semibold text-stone-600 uppercase tracking-wider">
-              Structure:
-            </span>
-            <span className="text-xs font-medium text-stone-800 px-2 py-0.5 rounded-md bg-stone-100 border border-stone-200/60">
-              {prayer.rakatsDescription}
-            </span>
-          </div>
-        )}
-
-        {/* Significance summary */}
-        <p className="text-xs text-stone-600 leading-relaxed line-clamp-2 mb-4 flex-1">
-          {prayer.significance}
+        <p className="text-sm font-medium text-amber-900 mt-1">
+          “{prayer.meaning}”
         </p>
+      </div>
 
-        {/* Collapsible Virtues & References */}
-        {isExpanded && (
-          <div className="mt-2 pt-3 border-t border-stone-100 space-y-3">
-            {prayer.virtues && prayer.virtues.length > 0 && (
-              <div>
-                <h4 className="text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1.5 flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-amber-600" />
-                  <span>Virtues & Spiritual Fruits</span>
-                </h4>
-                <ul className="text-xs text-stone-600 space-y-1 pl-4 list-disc marker:text-amber-600">
-                  {prayer.virtues.map((v, idx) => (
-                    <li key={idx}>{v}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
+      {/* Significance prose */}
+      <p className="text-sm text-stone-600 leading-relaxed mb-4">
+        {prayer.significance}
+      </p>
 
-            {prayer.keyReference && (
-              <blockquote className="p-2.5 rounded-md bg-amber-50/60 border-l-2 border-amber-500 text-xs text-stone-700 italic">
-                <p>"{prayer.keyReference.text}"</p>
-                <cite className="block mt-1 text-[11px] text-stone-500 not-italic font-semibold">
-                  — {prayer.keyReference.source}
-                </cite>
-              </blockquote>
-            )}
-          </div>
-        )}
+      {/* Hairline Timing Section (no nested bordered boxes) */}
+      <div className="pt-3.5 border-t border-[#E4DDD0] space-y-2 mb-4">
+        <div className="flex items-baseline justify-between gap-3 text-xs">
+          <span className="font-semibold text-stone-800">Timing Window</span>
+          <span className="font-mono text-stone-700 text-right">
+            {prayer.approxWindow}
+          </span>
+        </div>
+        <p className="text-xs text-stone-600 leading-relaxed">
+          {prayer.generalTiming}
+        </p>
+      </div>
 
-        {/* Card Footer Actions */}
-        <div className="mt-auto pt-3 border-t border-stone-100 flex items-center justify-between gap-2">
+      {/* Sample Liturgical Line */}
+      {prayer.samplePrayerLine && (
+        <div className="pt-3.5 border-t border-[#E4DDD0] mb-4">
+          <p className="font-serif italic text-base text-stone-800 leading-snug">
+            “{prayer.samplePrayerLine.translation}”
+          </p>
+          {prayer.samplePrayerLine.transliteration && (
+            <p className="text-xs text-stone-500 mt-1">
+              {prayer.samplePrayerLine.transliteration}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Expandable Deeper Notes */}
+      {isExpanded && (
+        <div className="pt-3.5 border-t border-[#E4DDD0] space-y-3 mb-4 text-xs text-stone-600">
+          {prayer.postureAndPractice && (
+            <div>
+              <span className="font-semibold text-stone-800">
+                Posture &amp; Practice:{' '}
+              </span>
+              <span>{prayer.postureAndPractice}</span>
+            </div>
+          )}
+
+          {prayer.rakatsDescription && (
+            <div>
+              <span className="font-semibold text-stone-800">Structure: </span>
+              <span>{prayer.rakatsDescription}</span>
+            </div>
+          )}
+
+          {prayer.sharedAbrahamicEcho && (
+            <div>
+              <span className="font-semibold text-stone-800">
+                Abrahamic Echo:{' '}
+              </span>
+              <span>{prayer.sharedAbrahamicEcho}</span>
+            </div>
+          )}
+
+          {prayer.keyReference && (
+            <blockquote className="pt-2 border-t border-stone-200/70 italic text-stone-700">
+              “{prayer.keyReference.text}”
+              <cite className="block not-italic font-semibold text-stone-500 mt-1">
+                — {prayer.keyReference.source}
+              </cite>
+            </blockquote>
+          )}
+        </div>
+      )}
+
+      {/* Card Footer Actions */}
+      <div className="mt-auto pt-3.5 border-t border-[#E4DDD0] flex items-center justify-between gap-2">
+        <button
+          type="button"
+          id={`expand-details-${prayer.id}`}
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="inline-flex items-center gap-1 text-xs font-medium text-stone-600 hover:text-stone-900 py-1 transition-colors"
+        >
+          {isExpanded ? (
+            <>
+              <ChevronUp className="w-3.5 h-3.5" />
+              <span>Less detail</span>
+            </>
+          ) : (
+            <>
+              <ChevronDown className="w-3.5 h-3.5" />
+              <span>Posture &amp; scripture</span>
+            </>
+          )}
+        </button>
+
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            id={`expand-details-${prayer.id}`}
-            onClick={() => setIsExpanded(!isExpanded)}
-            className="text-xs text-stone-600 hover:text-stone-900 inline-flex items-center gap-1 font-medium transition-colors"
+            id={`view-details-${prayer.id}`}
+            onClick={() => onOpenDetails(prayer)}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium text-stone-700 hover:text-stone-900 hover:bg-stone-100 transition-colors"
           >
-            {isExpanded ? (
+            <Info className="w-3.5 h-3.5" />
+            <span>Full Guide</span>
+          </button>
+
+          <button
+            type="button"
+            id={`copy-json-${prayer.id}`}
+            onClick={copyJsonSnippet}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition-colors"
+            title="Copy structured JSON entry"
+          >
+            {isCopied ? (
               <>
-                <ChevronUp className="w-3.5 h-3.5" />
-                <span>Show less</span>
+                <Check className="w-3.5 h-3.5 text-emerald-700" />
+                <span className="text-emerald-800">Copied</span>
               </>
             ) : (
               <>
-                <ChevronDown className="w-3.5 h-3.5" />
-                <span>Read virtues ({prayer.virtues.length})</span>
+                <Copy className="w-3.5 h-3.5" />
+                <span>JSON</span>
               </>
             )}
           </button>
-
-          <div className="flex items-center gap-1.5">
-            {/* Detailed view modal button */}
-            <button
-              type="button"
-              id={`view-details-${prayer.id}`}
-              onClick={() => onOpenDetails(prayer)}
-              className="p-1.5 rounded-md text-stone-500 hover:text-stone-900 hover:bg-stone-100 border border-transparent hover:border-stone-200 transition-colors"
-              title="Open full theological details & prayers"
-            >
-              <Info className="w-3.5 h-3.5" />
-            </button>
-
-            {/* Copy JSON snippet button for app builders */}
-            <button
-              type="button"
-              id={`copy-json-${prayer.id}`}
-              onClick={copyJsonSnippet}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200/80 transition-colors"
-              title="Copy this prayer's JSON snippet"
-            >
-              {isCopied ? (
-                <>
-                  <Check className="w-3 h-3 text-emerald-600" />
-                  <span className="text-emerald-700">Copied!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3 h-3 text-stone-500" />
-                  <span>Copy JSON</span>
-                </>
-              )}
-            </button>
-          </div>
         </div>
       </div>
     </article>

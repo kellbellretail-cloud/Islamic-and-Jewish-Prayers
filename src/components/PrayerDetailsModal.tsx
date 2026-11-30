@@ -1,16 +1,6 @@
-import { PrayerItem } from '../types';
-import { 
-  X, 
-  Clock, 
-  Sun, 
-  BookOpen, 
-  Sparkles, 
-  Copy, 
-  Check, 
-  Compass,
-  Layers
-} from 'lucide-react';
 import { useState } from 'react';
+import { PrayerItem } from '../types';
+import { X, Copy, Check } from 'lucide-react';
 
 interface PrayerDetailsModalProps {
   prayer: PrayerItem | null;
@@ -18,16 +8,20 @@ interface PrayerDetailsModalProps {
   onClose: () => void;
 }
 
+const TRADITION_LABEL: Record<string, string> = {
+  judaism: 'Judaism',
+  christianity: 'Christianity',
+  islam: 'Islam',
+};
+
 export function PrayerDetailsModal({
   prayer,
   categoryType,
-  onClose
+  onClose,
 }: PrayerDetailsModalProps) {
   const [copied, setCopied] = useState(false);
 
   if (!prayer) return null;
-
-  const isObligatory = categoryType === 'obligatory';
 
   const copyJson = () => {
     navigator.clipboard.writeText(JSON.stringify(prayer, null, 2));
@@ -35,56 +29,54 @@ export function PrayerDetailsModal({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const traditionLabel = prayer.tradition
+    ? TRADITION_LABEL[prayer.tradition]
+    : 'Custom Tradition';
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs">
-      <div 
-        className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-stone-200 overflow-hidden flex flex-col max-h-[90vh]"
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/55 backdrop-blur-xs"
+      onClick={onClose}
+    >
+      <div
+        className="bg-[#FCFBF8] w-full max-w-2xl rounded-xl border border-[#E4DDD0] shadow-xl overflow-hidden flex flex-col max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header with gradient banner */}
-        <div className={`p-6 border-b border-stone-200 relative ${
-          isObligatory ? 'bg-amber-50/60' : 'bg-teal-50/60'
-        }`}>
+        {/* Modal Header */}
+        <div className="px-6 py-5 border-b border-[#E4DDD0] bg-[#F8F5EF] relative">
           <button
             type="button"
             id="close-prayer-details-btn"
             onClick={onClose}
-            className="absolute top-4 right-4 p-1.5 rounded-lg text-stone-500 hover:text-stone-800 hover:bg-stone-200/60 transition-colors"
+            className="absolute top-4 right-4 p-2 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-200/60 transition-colors"
+            aria-label="Close modal"
           >
             <X className="w-5 h-5" />
           </button>
 
-          <div className="flex items-center gap-2 mb-2">
-            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-              isObligatory 
-                ? 'bg-amber-100 text-amber-900 border border-amber-200' 
-                : 'bg-teal-100 text-teal-900 border border-teal-200'
-            }`}>
-              {isObligatory ? 'Obligatory Daily Prayer' : 'Voluntary / Recommended Sunnah'}
-            </span>
-            <span className="text-xs text-stone-500">•</span>
-            <span className="text-xs capitalize font-medium text-stone-600 flex items-center gap-1">
-              <Sun className="w-3.5 h-3.5 text-amber-600" />
-              {prayer.timingPeriod} period
-            </span>
-          </div>
+          <p className="text-xs uppercase tracking-[0.14em] text-stone-500 font-medium mb-2 pr-8">
+            {traditionLabel} <span aria-hidden="true">·</span>{' '}
+            {categoryType === 'obligatory' ? 'Prescribed Hour' : 'Devotional & Praise'}{' '}
+            <span aria-hidden="true">·</span> {prayer.timingPeriod}
+          </p>
 
-          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-            <h2 className="text-2xl font-bold text-stone-900 font-sans tracking-tight">
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pr-8">
+            <h2 className="font-serif text-3xl font-semibold text-stone-900 tracking-tight">
               {prayer.name}
             </h2>
             {prayer.nativeName && (
-              <span className="text-xl font-serif text-stone-700 font-semibold" dir="rtl">
+              <span
+                className="font-serif text-xl text-stone-700"
+                dir={prayer.tradition === 'christianity' ? 'ltr' : 'rtl'}
+              >
                 {prayer.nativeName}
               </span>
             )}
           </div>
 
-          {/* Meaning highlight */}
-          <div className="mt-2 text-sm text-stone-800 font-medium">
-            <span className="font-semibold text-amber-900">Meaning: </span>
-            <span>"{prayer.meaning}"</span>
-          </div>
+          <p className="mt-1.5 text-sm font-medium text-amber-900">
+            “{prayer.meaning}”
+          </p>
           {prayer.etymology && (
             <p className="mt-1 text-xs text-stone-600 italic">
               {prayer.etymology}
@@ -93,68 +85,105 @@ export function PrayerDetailsModal({
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 overflow-y-auto space-y-5 text-stone-700">
-          
-          {/* General Timing card */}
-          <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-bold text-stone-800 uppercase tracking-wider">
-                <Clock className="w-4 h-4 text-amber-700" />
-                <span>General Canonical Timing</span>
-              </div>
-              <span className="px-2 py-0.5 rounded-md bg-white border border-stone-200 text-xs font-mono font-medium text-stone-800">
-                {prayer.approxWindow}
-              </span>
-            </div>
-            
-            <p className="text-sm text-stone-800 leading-relaxed">
-              {prayer.generalTiming}
-            </p>
-
-            <div className="pt-2 border-t border-stone-200/70 flex items-center gap-2 text-xs text-stone-600">
-              <Compass className="w-3.5 h-3.5 text-stone-400" />
-              <span className="font-semibold">Solar Position:</span>
-              <span>{prayer.solarPosition}</span>
-            </div>
-          </div>
-
-          {/* Rakats / Liturgical units */}
-          {prayer.rakatsDescription && (
-            <div className="p-4 rounded-xl bg-stone-50 border border-stone-200">
-              <div className="flex items-center gap-2 text-xs font-bold text-stone-800 uppercase tracking-wider mb-1.5">
-                <Layers className="w-4 h-4 text-stone-600" />
-                <span>Prayer Structure & Recitation</span>
-              </div>
-              <p className="text-sm font-medium text-stone-900">
-                {prayer.rakatsDescription}
+        <div className="p-6 overflow-y-auto space-y-6 text-stone-700">
+          {prayer.samplePrayerLine && (
+            <div className="py-4 border-y border-[#E4DDD0] text-center space-y-1.5">
+              <p
+                className="font-serif text-xl text-stone-900"
+                dir={prayer.tradition === 'christianity' ? 'ltr' : 'rtl'}
+              >
+                {prayer.samplePrayerLine.text}
+              </p>
+              {prayer.samplePrayerLine.transliteration && (
+                <p className="text-xs text-stone-500">
+                  {prayer.samplePrayerLine.transliteration}
+                </p>
+              )}
+              <p className="font-serif italic text-base text-stone-700">
+                “{prayer.samplePrayerLine.translation}”
               </p>
             </div>
           )}
 
+          {/* Timing & Structure Definition List */}
+          <dl className="divide-y divide-[#E4DDD0] border-b border-[#E4DDD0] text-sm">
+            <div className="py-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <dt className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+                Timing Window
+              </dt>
+              <dd className="sm:col-span-2">
+                <div className="font-mono text-xs text-stone-900 font-medium mb-1">
+                  {prayer.approxWindow}
+                </div>
+                <p className="text-sm text-stone-700 leading-relaxed">
+                  {prayer.generalTiming}
+                </p>
+              </dd>
+            </div>
+
+            <div className="py-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <dt className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+                Solar Alignment
+              </dt>
+              <dd className="sm:col-span-2 text-sm text-stone-700">
+                {prayer.solarPosition}
+              </dd>
+            </div>
+
+            {prayer.rakatsDescription && (
+              <div className="py-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <dt className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+                  Liturgical Shape
+                </dt>
+                <dd className="sm:col-span-2 text-sm text-stone-800 font-medium">
+                  {prayer.rakatsDescription}
+                </dd>
+              </div>
+            )}
+
+            {prayer.postureAndPractice && (
+              <div className="py-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <dt className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+                  Posture &amp; Practice
+                </dt>
+                <dd className="sm:col-span-2 text-sm text-stone-700 leading-relaxed">
+                  {prayer.postureAndPractice}
+                </dd>
+              </div>
+            )}
+          </dl>
+
           {/* Significance */}
           <div>
-            <h3 className="text-xs font-bold text-stone-800 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-              <BookOpen className="w-3.5 h-3.5 text-stone-600" />
-              <span>Spiritual Purpose & Significance</span>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">
+              Spiritual Meaning
             </h3>
             <p className="text-sm leading-relaxed text-stone-700">
               {prayer.significance}
             </p>
           </div>
 
+          {/* Shared Abrahamic Echo */}
+          {prayer.sharedAbrahamicEcho && (
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">
+                Shared Abrahamic Resonance
+              </h3>
+              <p className="text-sm leading-relaxed text-stone-700">
+                {prayer.sharedAbrahamicEcho}
+              </p>
+            </div>
+          )}
+
           {/* Virtues */}
           {prayer.virtues && prayer.virtues.length > 0 && (
             <div>
-              <h3 className="text-xs font-bold text-stone-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-700" />
-                <span>Virtues & Classical Tradition</span>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-2">
+                Traditional Fruits &amp; Insights
               </h3>
-              <ul className="space-y-2 text-sm text-stone-700">
+              <ul className="space-y-1.5 text-sm text-stone-700 list-disc pl-5 marker:text-amber-800">
                 {prayer.virtues.map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-600 mt-2 flex-shrink-0" />
-                    <span>{item}</span>
-                  </li>
+                  <li key={idx}>{item}</li>
                 ))}
               </ul>
             </div>
@@ -162,9 +191,9 @@ export function PrayerDetailsModal({
 
           {/* Key Reference */}
           {prayer.keyReference && (
-            <blockquote className="p-4 rounded-xl bg-amber-50/50 border-l-4 border-amber-600 text-sm text-stone-800 italic">
-              <p>"{prayer.keyReference.text}"</p>
-              <cite className="block mt-2 text-xs text-stone-600 not-italic font-bold">
+            <blockquote className="py-4 border-y border-[#E4DDD0] font-serif italic text-lg text-stone-800">
+              “{prayer.keyReference.text}”
+              <cite className="block mt-2 font-sans text-xs text-stone-500 not-italic font-semibold">
                 — {prayer.keyReference.source}
               </cite>
             </blockquote>
@@ -172,16 +201,16 @@ export function PrayerDetailsModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-4 border-t border-stone-200 bg-stone-50 flex items-center justify-between">
+        <div className="px-6 py-4 border-t border-[#E4DDD0] bg-[#F8F5EF] flex items-center justify-between">
           <button
             type="button"
             onClick={copyJson}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-white hover:bg-stone-100 text-stone-700 border border-[#E4DDD0] transition-colors"
           >
             {copied ? (
               <>
-                <Check className="w-3.5 h-3.5 text-emerald-600" />
-                <span className="text-emerald-700">Copied to Clipboard</span>
+                <Check className="w-3.5 h-3.5 text-emerald-700" />
+                <span className="text-emerald-800">Copied JSON</span>
               </>
             ) : (
               <>
@@ -194,9 +223,9 @@ export function PrayerDetailsModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-stone-900 text-white hover:bg-stone-800 transition-colors"
+            className="px-4 py-2 rounded-lg text-xs font-semibold bg-stone-900 text-stone-50 hover:bg-stone-800 transition-colors"
           >
-            Done
+            Close
           </button>
         </div>
       </div>
